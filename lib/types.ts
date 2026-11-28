@@ -302,6 +302,14 @@ export interface Position {
   /** Languages the summary / quote were written in (migration 52, 'en'). */
   summary_locale?: string | null;
   verbatim_quote_locale?: string | null;
+  /**
+   * When the row was imported (migration 56, exposed on public_positions).
+   * Translation keying orders the rows in one cell by (created_at, id):
+   * the oldest keeps the bare '<candidate>:<issue>' key, later rows take
+   * '#2', '#3', ... — so this must stay the true import time, never
+   * re-stamped on edit or re-approval.
+   */
+  created_at?: string | null;
   source_url: string | null;
   source_title: string | null;
   source_type: SourceType | null;

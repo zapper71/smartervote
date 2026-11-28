@@ -74,14 +74,36 @@ export async function localizePageContent(args: {
 }): Promise<LocalizedPageContent> {
   const { locale, municipalitySlug, issues, candidates, positions, skipBios } = args;
   const candidateSlugById = new Map(candidates.map((c) => [c.id, c.slug]));
-  const posKeys = [
-    ...new Set(
-      positions.map(
-        (p) =>
-          `${candidateSlugById.get(p.candidate_id) ?? ""}:${p.issue_slug}`
-      )
-    ),
-  ];
+  // Translation key per position. A candidate can hold more than one
+  // position on the same issue (second rows, conflicting or not), but the
+  // translations table keys by '<candidate>:<issue>' — one row per key.
+  // So the OLDEST row in a cell keeps the bare key (every translation
+  // row built to date keeps working, no data migration), and later rows
+  // take '<candidate>:<issue>#2', '#3', ... ordered by (created_at, id).
+  // Migration 56 exposes created_at on public_positions for this.
+  // Translation builders must use the same rule: the live (older) row is
+  // #1, a newly imported second row is #2.
+  const positionKey = new Map<string, string>();
+  {
+    const groups = new Map<string, Position[]>();
+    for (const p of positions) {
+      const base = `${candidateSlugById.get(p.candidate_id) ?? ""}:${p.issue_slug}`;
+      const group = groups.get(base) ?? [];
+      group.push(p);
+      groups.set(base, group);
+    }
+    for (const [base, group] of groups) {
+      group.sort(
+        (a, b) =>
+          (a.created_at ?? "").localeCompare(b.created_at ?? "") ||
+          a.id.localeCompare(b.id)
+      );
+      group.forEach((p, i) => {
+        positionKey.set(p.id, i === 0 ? base : `${base}#${i + 1}`);
+      });
+    }
+  }
+  const posKeys = [...new Set(positionKey.values())];
 
   const [nameRows, questionRows, bioRows, summaryRows, quoteRows] =
     await Promise.all([
@@ -149,7 +171,9 @@ export async function localizePageContent(args: {
 
   const localizedPositions = new Map<string, PositionLocalization>();
   for (const p of positions) {
-    const key = `${candidateSlugById.get(p.candidate_id) ?? ""}:${p.issue_slug}`;
+    const key =
+      positionKey.get(p.id) ??
+      `${candidateSlugById.get(p.candidate_id) ?? ""}:${p.issue_slug}`;
     const summaryLocale = p.summary_locale ?? "en";
     const shortRow = summaryRows.get(`${key}:summary_short`) ?? null;
     const summaryShort =
