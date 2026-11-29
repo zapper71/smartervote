@@ -903,12 +903,15 @@ const EMPTY_ACCEPT_ALL: AcceptAllResult = {
  * this from being a careless button:
  *
  * 1. The UI asks for confirmation showing the live count before running.
- * 2. The publish guard is enforced, not bypassed. The database's
- *    published_needs_source CHECK constraint would reject the entire batch
- *    if a single row lacked a quote + source (or the no-public-position
- *    flag), so rows that would violate it are EXCLUDED up front and
- *    reported as skipped — the same spirit as the single-row approve,
- *    which lets the constraint reject it one at a time.
+ * 2. The publish guard is enforced, not bypassed. A row is publishable
+ *    when it carries a quote and a source URL, when it is a
+ *    candidate_submission (a reply sent directly to SmarterVote, which has
+ *    no public URL by definition — the same exemption the import
+ *    validation applies), or when no_public_position is set. Rows that
+ *    meet none of those are EXCLUDED up front and reported as skipped —
+ *    the same spirit as the single-row approve, which lets the database
+ *    reject it one at a time. (The filter previously required a URL for
+ *    every row, so candidate_submission rows were silently skipped.)
  *
  * Scale: the queue read is paged in 1,000-row ranges (PostgREST caps a
  * single response), and the writes are chunked set-based UPDATEs of 500
@@ -934,12 +937,13 @@ export async function acceptAllAction(
     no_public_position: boolean | null;
     source_url: string | null;
     verbatim_quote: string | null;
+    source_type: string | null;
   };
   const rows: QueueRow[] = [];
   for (let from = 0; ; from += READ_PAGE) {
     const { data, error } = await db
       .from("positions")
-      .select("id,no_public_position,source_url,verbatim_quote")
+      .select("id,no_public_position,source_url,verbatim_quote,source_type")
       .eq("status", "in_review")
       .order("id", { ascending: true })
       .range(from, from + READ_PAGE - 1);
@@ -948,11 +952,20 @@ export async function acceptAllAction(
     if (!data || data.length < READ_PAGE) break;
   }
 
-  // Mirror the published_needs_source CHECK constraint: publishable means
-  // no_public_position is set, or a quote AND a source URL are both
-  // present. Anything else stays in review and is reported.
+  // Mirror the publish rule the import validation enforces (and the live
+  // precedent: Céré's and Byers' candidate_submission rows published
+  // Nov 28 with a quote and no source URL): publishable means
+  // no_public_position is set, or a quote is present AND (a source URL is
+  // present OR the row is a candidate_submission — a reply sent directly
+  // to SmarterVote, which has no public URL by definition). Anything else
+  // stays in review and is reported. The previous filter required a URL
+  // for every row, so every candidate_submission row was silently skipped
+  // (Tarrant's 11 rows, Nov 29).
   const eligible = rows.filter(
-    (r) => r.no_public_position || (r.source_url && r.verbatim_quote)
+    (r) =>
+      r.no_public_position ||
+      (r.verbatim_quote &&
+        (r.source_url || r.source_type === "candidate_submission"))
   );
   const skipped = rows.length - eligible.length;
 
