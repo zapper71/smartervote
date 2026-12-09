@@ -57131,6 +57131,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "Joy O'Donnell",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "Liberal Party of Canada",
         "website": "https://joyodonnell.liberal.ca"
       },
@@ -57197,6 +57199,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "Nimâ Machouf",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "New Democratic Party",
         "website": "https://nimamachouf.ca"
       }
@@ -57216,6 +57220,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "Pierre Céré",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "New Democratic Party",
         "website": "https://pierrecere.org"
       },
@@ -57292,6 +57298,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "Chantal Soucy",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "Liberal Party of Canada"
       },
       {
@@ -57331,6 +57339,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "James Li",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "Liberal Party of Canada",
         "website": "https://jamesli.liberal.ca"
       },
@@ -57382,6 +57392,8 @@ export const RACES_BY_MUNICIPALITY: Record<string, ExpansionRace[]> = {
       {
         "name": "Nelson Pohl",
         "acclaimed": false,
+        "winner": true,
+        "resultStatus": "unofficial",
         "party": "Conservative Party of Canada",
         "website": "https://www.yorkton-melville.ca"
       }
